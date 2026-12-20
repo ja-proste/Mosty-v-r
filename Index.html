@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1757AC">
+<title>Mosty</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;padding:24px;background:#f4f6fa;color:#1a1a1a}
+h1{font-size:24px;margin:8px 0 4px}
+p{color:#555;margin:0 0 16px}
+input{width:100%;box-sizing:border-box;font-size:22px;padding:14px;border:1px solid #bbb;border-radius:10px}
+button{width:100%;font-size:17px;padding:14px;margin-top:10px;border:0;border-radius:10px;background:#1757AC;color:#fff}
+button.b2{background:#e3e8f1;color:#11305A}
+#err{color:#c00;min-height:20px;margin:6px 0}
+</style>
+</head>
+<body>
+<h1>Najdi dálniční most</h1>
+<p>Zadej číslo, např. D1-012, D5-034..2 nebo 1-045</p>
+<input id="c" placeholder="D1-012" autocomplete="off" autocapitalize="characters">
+<div id="err"></div>
+<button onclick="osm()">Ukázat na mapě (OpenStreetMap)</button>
+<button class="b2" onclick="mapy()">Hledat na Mapy.com</button>
+<button class="b2" onclick="google()">Hledat v Google Maps</button>
+<script>
+const c=document.getElementById('c'),err=document.getElementById('err');
+c.addEventListener('keydown',e=>{if(e.key==='Enter')osm()});
+c.addEventListener('input',()=>err.textContent='');
+function najdi(){
+  let v=c.value.trim().toUpperCase().replace(/[–—]/g,'-').replace(/\s+/g,'-');
+  const m=v.match(/^(?:D-?)?(\d{1,2})-+(\d{1,3})([A-Z])?(?:\.\.?(\d))?$/);
+  if(!c.value.trim()){err.textContent='Zadej číslo mostu';return null}
+  if(!m){err.textContent='Neplatný formát, zkus např. D1-012';return null}
+  const o={d:m[1],n:m[2].padStart(3,'0'),p:m[3]||'',s:m[4]||''};
+  o.norm='D'+o.d+'-'+o.n+o.p+(o.s?'..'+o.s:'');
+  return o;
+}
+function osm(){
+  const o=najdi();if(!o)return;
+  const re='^(D)?'+o.d+'-'+o.n+o.p;
+  const q='[out:json][timeout:25];area["ISO3166-1"="CZ"][admin_level=2]->.cz;('+
+    'nwr["bridge:ref"~"'+re+'"](area.cz);'+
+    'nwr["bridge"]["ref"~"'+re+'"](area.cz);'+
+    'nwr["man_made"="bridge"]["ref"~"'+re+'"](area.cz););out geom;';
+  location.href='https://overpass-turbo.eu/?Q='+encodeURIComponent(q)+'&R';
+}
+function mapy(){const o=najdi();if(o)location.href='https://mapy.com/?q='+encodeURIComponent('most '+o.norm)}
+function google(){const o=najdi();if(o)location.href='https://www.google.com/maps/search/'+encodeURIComponent('most '+o.norm+' dálnice')}
+</script>
+</body>
+</html>
